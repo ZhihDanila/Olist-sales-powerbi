@@ -117,7 +117,7 @@ expression Оценки_этап =
 
 	annotation PBI_ResultType = Table
 
-/// Товары с английским названием категории (если перевода нет - португальское, если категории нет - "(без категории)").
+/// Товары с английским названием категории (если перевода нет - португальское, если категории нет - "Не указана").
 expression Товары_этап =
 		let
 			Источник = Src_Products,
@@ -126,7 +126,7 @@ expression Товары_этап =
 			#"Перевод без пробелов" = Table.TransformColumns(Перевод, {{"pt", Text.Trim, type text}, {"en", Text.Trim, type text}}),
 			#"Добавили перевод категории" = Table.NestedJoin(#"Убрали пробелы", {"product_category_name"}, #"Перевод без пробелов", {"pt"}, "Перевод", JoinKind.LeftOuter),
 			#"Развернули перевод" = Table.ExpandTableColumn(#"Добавили перевод категории", "Перевод", {"en"}),
-			#"Категория (англ., иначе порт.)" = Table.AddColumn(#"Развернули перевод", "Категория", each if [en] <> null and [en] <> "" then [en] else if [product_category_name] <> null and [product_category_name] <> "" then [product_category_name] else "(без категории)", type text),
+			#"Категория (англ., иначе порт.)" = Table.AddColumn(#"Развернули перевод", "Категория", each if [en] <> null and [en] <> "" then [en] else if [product_category_name] <> null and [product_category_name] <> "" then [product_category_name] else "Не указана", type text),
 			#"Оставили нужные столбцы" = Table.SelectColumns(#"Категория (англ., иначе порт.)", {"product_id", "Категория", "product_category_name"}),
 			#"Понятные названия" = Table.RenameColumns(#"Оставили нужные столбцы", {{"product_category_name", "Категория (порт.)"}})
 		in

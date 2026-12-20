@@ -1,242 +1,263 @@
 {
-    "$schema":  "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
-    "name":  "p6_card2",
-    "position":  {
-                     "x":  854,
-                     "y":  80,
-                     "z":  5000,
-                     "height":  306,
-                     "width":  402,
-                     "tabOrder":  5000
-                 },
-    "visual":  {
-                   "visualType":  "textbox",
-                   "objects":  {
-                                   "general":  [
-                                                   {
-                                                       "properties":  {
-                                                                          "paragraphs":  [
-                                                                                             {
-                                                                                                 "textRuns":  [
-                                                                                                                  {
-                                                                                                                      "value":  "3. Опоздание — главный убийца оценки",
-                                                                                                                      "textStyle":  {
-                                                                                                                                        "fontFamily":  "Segoe UI",
-                                                                                                                                        "fontSize":  "13pt",
-                                                                                                                                        "color":  "#1F4E79",
-                                                                                                                                        "fontWeight":  "bold"
-                                                                                                                                    }
-                                                                                                                  }
-                                                                                                              ]
-                                                                                             },
-                                                                                             {
-                                                                                                 "textRuns":  [
-                                                                                                                  {
-                                                                                                                      "value":  " ",
-                                                                                                                      "textStyle":  {
-                                                                                                                                        "fontFamily":  "Segoe UI",
-                                                                                                                                        "fontSize":  "6pt",
-                                                                                                                                        "color":  "#1F2937"
-                                                                                                                                    }
-                                                                                                                  }
-                                                                                                              ]
-                                                                                             },
-                                                                                             {
-                                                                                                 "textRuns":  [
-                                                                                                                  {
-                                                                                                                      "value":  "Факт. ",
-                                                                                                                      "textStyle":  {
-                                                                                                                                        "fontFamily":  "Segoe UI",
-                                                                                                                                        "fontSize":  "10pt",
-                                                                                                                                        "color":  "#1F2937",
-                                                                                                                                        "fontWeight":  "bold"
-                                                                                                                                    }
-                                                                                                                  },
-                                                                                                                  {
-                                                                                                                      "value":  "Вовремя — 4,28; опоздание 1–3 дня — 3,28; 4–7 дней — 2,09; 8+ дней — 1,69. Доля оценок 1–2: 9,5% у вовремя доставленных против 79% при опоздании 8+ дней. 44% опозданий — сразу 8+ дней.",
-                                                                                                                      "textStyle":  {
-                                                                                                                                        "fontFamily":  "Segoe UI",
-                                                                                                                                        "fontSize":  "10pt",
-                                                                                                                                        "color":  "#1F2937"
-                                                                                                                                    }
-                                                                                                                  }
-                                                                                                              ]
-                                                                                             },
-                                                                                             {
-                                                                                                 "textRuns":  [
-                                                                                                                  {
-                                                                                                                      "value":  " ",
-                                                                                                                      "textStyle":  {
-                                                                                                                                        "fontFamily":  "Segoe UI",
-                                                                                                                                        "fontSize":  "6pt",
-                                                                                                                                        "color":  "#1F2937"
-                                                                                                                                    }
-                                                                                                                  }
-                                                                                                              ]
-                                                                                             },
-                                                                                             {
-                                                                                                 "textRuns":  [
-                                                                                                                  {
-                                                                                                                      "value":  "Что делать. ",
-                                                                                                                      "textStyle":  {
-                                                                                                                                        "fontFamily":  "Segoe UI",
-                                                                                                                                        "fontSize":  "10pt",
-                                                                                                                                        "color":  "#E07A2E",
-                                                                                                                                        "fontWeight":  "bold"
-                                                                                                                                    }
-                                                                                                                  },
-                                                                                                                  {
-                                                                                                                      "value":  "SLA отгрузки для продавцов, проактивное уведомление и компенсация при риске опоздания, честная ожидаемая дата доставки.",
-                                                                                                                      "textStyle":  {
-                                                                                                                                        "fontFamily":  "Segoe UI",
-                                                                                                                                        "fontSize":  "10pt",
-                                                                                                                                        "color":  "#1F2937"
-                                                                                                                                    }
-                                                                                                                  }
-                                                                                                              ]
-                                                                                             }
-                                                                                         ]
-                                                                      }
-                                                   }
-                                               ]
-                               },
-                   "visualContainerObjects":  {
-                                                  "background":  [
-                                                                     {
-                                                                         "properties":  {
-                                                                                            "show":  {
-                                                                                                         "expr":  {
-                                                                                                                      "Literal":  {
-                                                                                                                                      "Value":  "true"
-                                                                                                                                  }
-                                                                                                                  }
-                                                                                                     },
-                                                                                            "color":  {
-                                                                                                          "solid":  {
-                                                                                                                        "color":  {
-                                                                                                                                      "expr":  {
-                                                                                                                                                   "Literal":  {
-                                                                                                                                                                   "Value":  "\u0027#FFFFFF\u0027"
-                                                                                                                                                               }
-                                                                                                                                               }
-                                                                                                                                  }
-                                                                                                                    }
-                                                                                                      },
-                                                                                            "transparency":  {
-                                                                                                                 "expr":  {
-                                                                                                                              "Literal":  {
-                                                                                                                                              "Value":  "0D"
-                                                                                                                                          }
-                                                                                                                          }
-                                                                                                             }
-                                                                                        }
-                                                                     }
-                                                                 ],
-                                                  "border":  [
-                                                                 {
-                                                                     "properties":  {
-                                                                                        "show":  {
-                                                                                                     "expr":  {
-                                                                                                                  "Literal":  {
-                                                                                                                                  "Value":  "true"
-                                                                                                                              }
-                                                                                                              }
-                                                                                                 },
-                                                                                        "color":  {
-                                                                                                      "solid":  {
-                                                                                                                    "color":  {
-                                                                                                                                  "expr":  {
-                                                                                                                                               "Literal":  {
-                                                                                                                                                               "Value":  "\u0027#E3E8EF\u0027"
-                                                                                                                                                           }
-                                                                                                                                           }
-                                                                                                                              }
-                                                                                                                }
-                                                                                                  },
-                                                                                        "radius":  {
-                                                                                                       "expr":  {
-                                                                                                                    "Literal":  {
-                                                                                                                                    "Value":  "6D"
-                                                                                                                                }
-                                                                                                                }
-                                                                                                   }
-                                                                                    }
-                                                                 }
-                                                             ],
-                                                  "dropShadow":  [
-                                                                     {
-                                                                         "properties":  {
-                                                                                            "show":  {
-                                                                                                         "expr":  {
-                                                                                                                      "Literal":  {
-                                                                                                                                      "Value":  "false"
-                                                                                                                                  }
-                                                                                                                  }
-                                                                                                     }
-                                                                                        }
-                                                                     }
-                                                                 ],
-                                                  "visualHeader":  [
-                                                                       {
-                                                                           "properties":  {
-                                                                                              "show":  {
-                                                                                                           "expr":  {
-                                                                                                                        "Literal":  {
-                                                                                                                                        "Value":  "false"
-                                                                                                                                    }
-                                                                                                                    }
-                                                                                                       }
-                                                                                          }
-                                                                       }
-                                                                   ],
-                                                  "padding":  [
-                                                                  {
-                                                                      "properties":  {
-                                                                                         "top":  {
-                                                                                                     "expr":  {
-                                                                                                                  "Literal":  {
-                                                                                                                                  "Value":  "6D"
-                                                                                                                              }
-                                                                                                              }
-                                                                                                 },
-                                                                                         "bottom":  {
-                                                                                                        "expr":  {
-                                                                                                                     "Literal":  {
-                                                                                                                                     "Value":  "6D"
-                                                                                                                                 }
-                                                                                                                 }
-                                                                                                    },
-                                                                                         "left":  {
-                                                                                                      "expr":  {
-                                                                                                                   "Literal":  {
-                                                                                                                                   "Value":  "8D"
-                                                                                                                               }
-                                                                                                               }
-                                                                                                  },
-                                                                                         "right":  {
-                                                                                                       "expr":  {
-                                                                                                                    "Literal":  {
-                                                                                                                                    "Value":  "8D"
-                                                                                                                                }
-                                                                                                                }
-                                                                                                   }
-                                                                                     }
-                                                                  }
-                                                              ],
-                                                  "title":  [
-                                                                {
-                                                                    "properties":  {
-                                                                                       "show":  {
-                                                                                                    "expr":  {
-                                                                                                                 "Literal":  {
-                                                                                                                                 "Value":  "false"
-                                                                                                                             }
-                                                                                                             }
-                                                                                                }
-                                                                                   }
-                                                                }
-                                                            ]
-                                              },
-                   "drillFilterOtherVisuals":  true
-               }
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
+  "name": "p6_card2",
+  "position": {
+    "x": 854,
+    "y": 80,
+    "z": 5000,
+    "height": 306,
+    "width": 402,
+    "tabOrder": 5000
+  },
+  "visual": {
+    "visualType": "textbox",
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "3. Опоздание — главный убийца оценки",
+                    "textStyle": {
+                      "fontFamily": "Segoe UI",
+                      "fontSize": "13pt",
+                      "color": "#1F4E79",
+                      "fontWeight": "bold"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "1,69",
+                    "textStyle": {
+                      "fontFamily": "Segoe UI",
+                      "fontSize": "26pt",
+                      "color": "#E07A2E",
+                      "fontWeight": "bold"
+                    }
+                  },
+                  {
+                    "value": "  оценка при опоздании 8+ дней",
+                    "textStyle": {
+                      "fontFamily": "Segoe UI",
+                      "fontSize": "10pt",
+                      "color": "#6B7280"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": " ",
+                    "textStyle": {
+                      "fontFamily": "Segoe UI",
+                      "fontSize": "6pt",
+                      "color": "#1F2937"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "Факт. ",
+                    "textStyle": {
+                      "fontFamily": "Segoe UI",
+                      "fontSize": "10pt",
+                      "color": "#1F2937",
+                      "fontWeight": "bold"
+                    }
+                  },
+                  {
+                    "value": "Вовремя — 4,28; опоздание 1–3 дня — 3,28; 4–7 дней — 2,09; 8+ дней — 1,69. Доля оценок 1–2: 9,5% у вовремя доставленных против 79% при опоздании 8+ дней. 44% опозданий — сразу 8+ дней.",
+                    "textStyle": {
+                      "fontFamily": "Segoe UI",
+                      "fontSize": "10pt",
+                      "color": "#1F2937"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": " ",
+                    "textStyle": {
+                      "fontFamily": "Segoe UI",
+                      "fontSize": "6pt",
+                      "color": "#1F2937"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "Что делать. ",
+                    "textStyle": {
+                      "fontFamily": "Segoe UI",
+                      "fontSize": "10pt",
+                      "color": "#E07A2E",
+                      "fontWeight": "bold"
+                    }
+                  },
+                  {
+                    "value": "SLA отгрузки для продавцов, проактивное уведомление и компенсация при риске опоздания, честная ожидаемая дата доставки.",
+                    "textStyle": {
+                      "fontFamily": "Segoe UI",
+                      "fontSize": "10pt",
+                      "color": "#1F2937"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "background": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#FFFFFF'"
+                    }
+                  }
+                }
+              }
+            },
+            "transparency": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "border": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#E3E8EF'"
+                    }
+                  }
+                }
+              }
+            },
+            "radius": {
+              "expr": {
+                "Literal": {
+                  "Value": "6D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "dropShadow": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "visualHeader": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "padding": [
+        {
+          "properties": {
+            "top": {
+              "expr": {
+                "Literal": {
+                  "Value": "6D"
+                }
+              }
+            },
+            "bottom": {
+              "expr": {
+                "Literal": {
+                  "Value": "6D"
+                }
+              }
+            },
+            "left": {
+              "expr": {
+                "Literal": {
+                  "Value": "8D"
+                }
+              }
+            },
+            "right": {
+              "expr": {
+                "Literal": {
+                  "Value": "8D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
 }

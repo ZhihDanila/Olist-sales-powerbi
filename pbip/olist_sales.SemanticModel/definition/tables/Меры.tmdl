@@ -283,6 +283,58 @@ table Меры
 		displayFolder: 4. Доставка и оценка
 		lineageTag: 967fbbbd-6004-472d-b568-2fcc4321a636
 
+	measure 'Цвет: пиковый месяц' = IF(MAX(DimDate[Год]) = 2017 && MAX(DimDate[Номер месяца]) = 11, "#E07A2E", "#1F4E79")
+		displayFolder: 9. Оформление
+		lineageTag: 07eef644-bd92-4635-ab5e-4e29c3472eef
+
+	measure 'Цвет: топ-3 категории' = IF(MIN(DimProduct[Ранг категории]) <= 3, "#1F4E79", "#9DB7D1")
+		displayFolder: 9. Оформление
+		lineageTag: 5d750ee7-48f3-4046-bdbe-726324a2018e
+
+	measure 'Цвет: топ-10% продавцов' = IF(MIN(DimSeller[Дециль продавца]) = 1, "#E07A2E", "#1F4E79")
+		displayFolder: 9. Оформление
+		lineageTag: 385fda1b-998b-4c86-badc-8348d1ccf289
+
+	measure 'Цвет: Северо-Восток' = IF(SELECTEDVALUE(DimCustomer[Регион]) = "Северо-Восток", "#E07A2E", "#1F4E79")
+		displayFolder: 9. Оформление
+		lineageTag: 1fa15f87-68c8-4b6a-b847-6f18036fc139
+
+	measure 'Цвет: Север и Северо-Восток' = IF(SELECTEDVALUE(DimCustomer[Регион]) IN {"Северо-Восток", "Север"}, "#E07A2E", "#1F4E79")
+		displayFolder: 9. Оформление
+		lineageTag: 8444805f-14b4-4ddc-a6bf-2ecd5b04e937
+
+	measure 'Цвет: корзина опоздания' = SWITCH(TRUE(), SELECTEDVALUE(FactOrders[Корзина опоздания]) = "Вовремя", "#1F4E79", CONTAINSSTRING(SELECTEDVALUE(FactOrders[Корзина опоздания]), "8+"), "#B03A2E", "#E07A2E")
+		displayFolder: 9. Оформление
+		lineageTag: 2ff95512-8797-430b-a461-66cbd9508b70
+
+	measure 'Цвет: опоздания выше 10%' = IF([% опозданий] > 0.1, "#E07A2E", "#1F4E79")
+		displayFolder: 9. Оформление
+		lineageTag: 95386f55-c824-407a-a916-24afbb14f062
+
+	measure 'KPI: GMV к 2017' = VAR _r = DIVIDE([GMV янв–авг 2018], [GMV янв–авг 2017]) - 1 RETURN "▲ " & FORMAT(_r, "+0%;-0%") & " янв–авг к 2017"
+		displayFolder: 9. Оформление
+		lineageTag: 6a38e7af-4611-49e2-9dbe-e128acff3650
+
+	measure 'KPI: заказы к 2017' = VAR _o17 = CALCULATE([Заказы], REMOVEFILTERS(DimDate), DimDate[Год] = 2017, DimDate[Номер месяца] <= 8) VAR _o18 = CALCULATE([Заказы], REMOVEFILTERS(DimDate), DimDate[Год] = 2018, DimDate[Номер месяца] <= 8) RETURN "▲ " & FORMAT(DIVIDE(_o18, _o17) - 1, "+0%;-0%") & " янв–авг к 2017"
+		displayFolder: 9. Оформление
+		lineageTag: 72f24584-c898-40a4-9d80-d50c14f76274
+
+	measure 'KPI: чек к 2017' = VAR _o17 = CALCULATE([Заказы], REMOVEFILTERS(DimDate), DimDate[Год] = 2017, DimDate[Номер месяца] <= 8) VAR _o18 = CALCULATE([Заказы], REMOVEFILTERS(DimDate), DimDate[Год] = 2018, DimDate[Номер месяца] <= 8) VAR _r = DIVIDE(DIVIDE([GMV янв–авг 2018], _o18), DIVIDE([GMV янв–авг 2017], _o17)) - 1 RETURN IF(ABS(_r) < 0.02, "≈ без изменений к 2017", FORMAT(_r, "+0%;-0%") & " к 2017")
+		displayFolder: 9. Оформление
+		lineageTag: 36e29714-0caf-436f-b66a-8ff59aee3195
+
+	measure 'KPI: повторные' = "повторных всего " & FORMAT([% повторных], "0.0%")
+		displayFolder: 9. Оформление
+		lineageTag: c1b84370-8602-4ceb-ab9a-e081d276d9fc
+
+	measure 'KPI: концентрация продавцов' = FORMAT([Доля продавцов группы A], "0%") & " продавцов = " & FORMAT([Доля GMV группы A], "0%") & " GMV"
+		displayFolder: 9. Оформление
+		lineageTag: 9083b1f8-4e2a-42c5-b3b9-73998190a899
+
+	measure 'KPI: GMV 2018 vs 2017' = FORMAT([GMV янв–авг 2018] / 1000000, "0.00") & " vs " & FORMAT([GMV янв–авг 2017] / 1000000, "0.00") & " млн"
+		displayFolder: 9. Оформление
+		lineageTag: 21a34f04-349f-4a8d-9da0-8e1c5bc15316
+
 	column Служебный
 		dataType: string
 		isHidden
