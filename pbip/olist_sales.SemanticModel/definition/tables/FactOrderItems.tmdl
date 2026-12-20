@@ -1,0 +1,85 @@
+/// Факт: позиции реализованных заказов (1 строка = 1 товар в заказе). GMV = сумма Цена (без доставки).
+table FactOrderItems
+	lineageTag: 1cb82ab5-99fb-452a-a514-ae28ee60a436
+
+	column order_id
+		dataType: string
+		isHidden
+		lineageTag: 070e948b-2d4b-4099-ae08-2cff8a641df9
+		summarizeBy: none
+		sourceColumn: order_id
+
+	column '№ позиции'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 4bfb07f9-1588-4897-a02d-9376b5a95026
+		summarizeBy: none
+		sourceColumn: № позиции
+
+	column product_id
+		dataType: string
+		isHidden
+		lineageTag: ef2056b2-a69b-42c2-937d-9030d316bc8e
+		summarizeBy: none
+		sourceColumn: product_id
+
+	column seller_id
+		dataType: string
+		isHidden
+		lineageTag: c7946a07-f6e0-458d-9888-41e40aee792e
+		summarizeBy: none
+		sourceColumn: seller_id
+
+	column customer_id
+		dataType: string
+		isHidden
+		lineageTag: f3aaf365-77a8-4943-a4b9-71f81e26148d
+		summarizeBy: none
+		sourceColumn: customer_id
+
+	column 'Дата заказа'
+		dataType: dateTime
+		isHidden
+		formatString: dd.MM.yyyy
+		lineageTag: 3b913e2e-4b6b-4827-a6e2-6edaedf5d275
+		summarizeBy: none
+		sourceColumn: Дата заказа
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Цена
+		dataType: double
+		isHidden
+		formatString: #,0.00
+		lineageTag: 309da60d-6220-4364-85e8-9f9c481b1a7b
+		summarizeBy: sum
+		sourceColumn: Цена
+
+	column Фрахт
+		dataType: double
+		isHidden
+		formatString: #,0.00
+		lineageTag: 1acf8730-9266-445b-a67f-fd214665847c
+		summarizeBy: sum
+		sourceColumn: Фрахт
+
+	partition FactOrderItems = m
+		mode: import
+		queryGroup: '4. Модель'
+		source =
+				let
+					Источник = Src_OrderItems,
+					#"Убрали пробелы в ключах" = Table.TransformColumns(Источник, {{"order_id", Text.Trim, type text}, {"product_id", Text.Trim, type text}, {"seller_id", Text.Trim, type text}}),
+					#"Типы данных" = Table.TransformColumnTypes(#"Убрали пробелы в ключах", {{"order_item_id", Int64.Type}, {"price", type number}, {"freight_value", type number}}, "en-US"),
+					#"Только реализованные заказы периода" = Table.NestedJoin(#"Типы данных", {"order_id"}, Заказы_этап, {"order_id"}, "Заказ", JoinKind.Inner),
+					#"Добавили дату заказа и клиента" = Table.ExpandTableColumn(#"Только реализованные заказы периода", "Заказ", {"order_purchase_timestamp", "customer_id"}),
+					#"Дата заказа" = Table.AddColumn(#"Добавили дату заказа и клиента", "Дата заказа", each Date.From([order_purchase_timestamp]), type date),
+					#"Оставили нужные столбцы" = Table.SelectColumns(#"Дата заказа", {"order_id", "order_item_id", "product_id", "seller_id", "customer_id", "Дата заказа", "price", "freight_value"}),
+					#"Понятные названия" = Table.RenameColumns(#"Оставили нужные столбцы", {{"order_item_id", "№ позиции"}, {"price", "Цена"}, {"freight_value", "Фрахт"}}),
+					#"Типы столбцов" = Table.TransformColumnTypes(#"Понятные названия", {{"customer_id", type text}, {"Дата заказа", type date}})
+				in
+					#"Типы столбцов"
+
+	annotation PBI_ResultType = Table
+

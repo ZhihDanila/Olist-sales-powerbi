@@ -1,0 +1,53 @@
+/// Товар и категория (английское название). ABC категории посчитана за весь период в Power Query.
+table DimProduct
+	lineageTag: 30613d2d-2ea7-4419-b5f9-08973e59fd94
+
+	column product_id
+		dataType: string
+		isHidden
+		isKey
+		lineageTag: 3637ee8d-0742-4a4e-95c4-5585e43c2453
+		summarizeBy: none
+		sourceColumn: product_id
+
+	column Категория
+		dataType: string
+		lineageTag: f9866797-6dcd-47bd-a987-9816acd86915
+		summarizeBy: none
+		sourceColumn: Категория
+
+	column 'Категория (порт.)'
+		dataType: string
+		isHidden
+		lineageTag: 3084f562-ae7c-4175-971b-1307911f3f06
+		summarizeBy: none
+		sourceColumn: Категория (порт.)
+
+	column 'Ранг категории'
+		dataType: int64
+		formatString: 0
+		lineageTag: 5ce59899-0cba-46db-89c8-162987d517d5
+		summarizeBy: none
+		sourceColumn: Ранг категории
+
+	column 'ABC категории'
+		dataType: string
+		lineageTag: 5723068e-4921-4545-b377-4858f9131e58
+		summarizeBy: none
+		sourceColumn: ABC категории
+
+	partition DimProduct = m
+		mode: import
+		queryGroup: '4. Модель'
+		source =
+				let
+					Источник = Товары_этап,
+					#"Добавили ABC категории" = Table.NestedJoin(Источник, {"Категория"}, Категории_ABC, {"Категория"}, "ABC", JoinKind.LeftOuter),
+					#"Развернули ранг и ABC" = Table.ExpandTableColumn(#"Добавили ABC категории", "ABC", {"Ранг категории", "ABC категории"}),
+					#"Категории без продаж в периоде" = Table.ReplaceValue(#"Развернули ранг и ABC", null, "нет продаж", Replacer.ReplaceValue, {"ABC категории"}),
+					#"Типы столбцов" = Table.TransformColumnTypes(#"Категории без продаж в периоде", {{"Ранг категории", Int64.Type}, {"ABC категории", type text}})
+				in
+					#"Типы столбцов"
+
+	annotation PBI_ResultType = Table
+

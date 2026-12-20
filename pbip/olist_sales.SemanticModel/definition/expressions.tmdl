@@ -1,0 +1,161 @@
+/// Папка с исходными CSV Olist (со слешем на конце). Поменяйте, если открываете кейс на другом компьютере.
+expression ПапкаДанных = "C:\Users\deffe\OneDrive\Desktop\Porfolio\02_Olist_Sales\data\raw\" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 2b54627c-d2b3-454b-b451-35217ceb9461
+	queryGroup: '1. Параметры'
+
+	annotation PBI_ResultType = Text
+
+expression Src_Orders =
+		let
+			Источник = Csv.Document(File.Contents(ПапкаДанных & "olist_orders_dataset.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+			#"Заголовки из первой строки" = Table.PromoteHeaders(Источник, [PromoteAllScalars = true])
+		in
+			#"Заголовки из первой строки"
+	lineageTag: bcc2eb01-b230-4bd4-8450-7c570a75ab63
+	queryGroup: '2. Источники (CSV)'
+
+	annotation PBI_ResultType = Table
+
+expression Src_OrderItems =
+		let
+			Источник = Csv.Document(File.Contents(ПапкаДанных & "olist_order_items_dataset.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+			#"Заголовки из первой строки" = Table.PromoteHeaders(Источник, [PromoteAllScalars = true])
+		in
+			#"Заголовки из первой строки"
+	lineageTag: c27ee5db-9d5b-47ad-bef4-d83a9eca489e
+	queryGroup: '2. Источники (CSV)'
+
+	annotation PBI_ResultType = Table
+
+/// В отзывах есть многострочные комментарии в кавычках: QuoteStyle.Csv читает их как одно поле. В файле 7 значимых столбцов + пустые хвостовые.
+expression Src_Reviews =
+		let
+			Источник = Csv.Document(File.Contents(ПапкаДанных & "olist_order_reviews_dataset.csv"), [Delimiter = ",", Columns = 7, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+			#"Заголовки из первой строки" = Table.PromoteHeaders(Источник, [PromoteAllScalars = true])
+		in
+			#"Заголовки из первой строки"
+	lineageTag: d2e57f7e-1a5d-4520-b8da-55a105d67213
+	queryGroup: '2. Источники (CSV)'
+
+	annotation PBI_ResultType = Table
+
+expression Src_Customers =
+		let
+			Источник = Csv.Document(File.Contents(ПапкаДанных & "olist_customers_dataset.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+			#"Заголовки из первой строки" = Table.PromoteHeaders(Источник, [PromoteAllScalars = true])
+		in
+			#"Заголовки из первой строки"
+	lineageTag: 0179f110-0757-4556-94e9-cba1ebf54058
+	queryGroup: '2. Источники (CSV)'
+
+	annotation PBI_ResultType = Table
+
+expression Src_Products =
+		let
+			Источник = Csv.Document(File.Contents(ПапкаДанных & "olist_products_dataset.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+			#"Заголовки из первой строки" = Table.PromoteHeaders(Источник, [PromoteAllScalars = true])
+		in
+			#"Заголовки из первой строки"
+	lineageTag: 43844421-b268-4935-82cc-faab3409cdd4
+	queryGroup: '2. Источники (CSV)'
+
+	annotation PBI_ResultType = Table
+
+expression Src_Translation =
+		let
+			Источник = Csv.Document(File.Contents(ПапкаДанных & "product_category_name_translation.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+			#"Заголовки из первой строки" = Table.PromoteHeaders(Источник, [PromoteAllScalars = true])
+		in
+			#"Заголовки из первой строки"
+	lineageTag: 9c112786-9acb-4a4d-a38e-a1c3f996bb74
+	queryGroup: '2. Источники (CSV)'
+
+	annotation PBI_ResultType = Table
+
+expression Src_Sellers =
+		let
+			Источник = Csv.Document(File.Contents(ПапкаДанных & "olist_sellers_dataset.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+			#"Заголовки из первой строки" = Table.PromoteHeaders(Источник, [PromoteAllScalars = true])
+		in
+			#"Заголовки из первой строки"
+	lineageTag: 6a14fa08-3d08-4ccd-93b6-bbc5c278b1c8
+	queryGroup: '2. Источники (CSV)'
+
+	annotation PBI_ResultType = Table
+
+/// Заказы периода 01.01.2017–31.08.2018 без статусов canceled и unavailable (реализованные заказы).
+expression Заказы_этап =
+		let
+			Источник = Src_Orders,
+			#"Убрали пробелы в ключах и статусе" = Table.TransformColumns(Источник, {{"order_id", Text.Trim, type text}, {"customer_id", Text.Trim, type text}, {"order_status", Text.Trim, type text}}),
+			#"Пустые даты заменили на null" = Table.ReplaceValue(#"Убрали пробелы в ключах и статусе", "", null, Replacer.ReplaceValue, {"order_purchase_timestamp", "order_delivered_customer_date", "order_estimated_delivery_date"}),
+			#"Типы дат (формат ISO)" = Table.TransformColumnTypes(#"Пустые даты заменили на null", {{"order_purchase_timestamp", type datetime}, {"order_delivered_customer_date", type datetime}, {"order_estimated_delivery_date", type datetime}}, "en-US"),
+			#"Период янв 2017 - авг 2018" = Table.SelectRows(#"Типы дат (формат ISO)", each [order_purchase_timestamp] >= #datetime(2017, 1, 1, 0, 0, 0) and [order_purchase_timestamp] < #datetime(2018, 9, 1, 0, 0, 0)),
+			#"Только реализованные заказы" = Table.SelectRows(#"Период янв 2017 - авг 2018", each [order_status] <> "canceled" and [order_status] <> "unavailable"),
+			#"Оставили нужные столбцы" = Table.SelectColumns(#"Только реализованные заказы", {"order_id", "customer_id", "order_status", "order_purchase_timestamp", "order_delivered_customer_date", "order_estimated_delivery_date"})
+		in
+			#"Оставили нужные столбцы"
+	lineageTag: 7f321b9d-e91d-47df-a1de-e4da9cbb3bc5
+	queryGroup: '3. Промежуточные'
+
+	annotation PBI_ResultType = Table
+
+/// Оценка заказа = средняя review_score по заказу (у части заказов несколько отзывов).
+expression Оценки_этап =
+		let
+			Источник = Src_Reviews,
+			#"Оставили заказ и оценку" = Table.SelectColumns(Источник, {"order_id", "review_score"}),
+			#"Убрали пробелы" = Table.TransformColumns(#"Оставили заказ и оценку", {{"order_id", Text.Trim, type text}, {"review_score", Text.Trim, type text}}),
+			#"Оценка как число" = Table.TransformColumnTypes(#"Убрали пробелы", {{"review_score", type number}}, "en-US"),
+			#"Убрали строки с ошибкой оценки" = Table.RemoveRowsWithErrors(#"Оценка как число", {"review_score"}),
+			#"Убрали строки без оценки" = Table.SelectRows(#"Убрали строки с ошибкой оценки", each [review_score] <> null),
+			#"Средняя оценка по заказу (дубли отзывов)" = Table.Group(#"Убрали строки без оценки", {"order_id"}, {{"Оценка заказа", each List.Average([review_score]), type number}})
+		in
+			#"Средняя оценка по заказу (дубли отзывов)"
+	lineageTag: bde3a7c7-63ff-4337-9fb2-e9291f0f3c0e
+	queryGroup: '3. Промежуточные'
+
+	annotation PBI_ResultType = Table
+
+/// Товары с английским названием категории (если перевода нет - португальское, если категории нет - "(без категории)").
+expression Товары_этап =
+		let
+			Источник = Src_Products,
+			#"Убрали пробелы" = Table.TransformColumns(Источник, {{"product_id", Text.Trim, type text}, {"product_category_name", Text.Trim, type text}}),
+			Перевод = Table.RenameColumns(Src_Translation, {{Table.ColumnNames(Src_Translation){0}, "pt"}, {Table.ColumnNames(Src_Translation){1}, "en"}}),
+			#"Перевод без пробелов" = Table.TransformColumns(Перевод, {{"pt", Text.Trim, type text}, {"en", Text.Trim, type text}}),
+			#"Добавили перевод категории" = Table.NestedJoin(#"Убрали пробелы", {"product_category_name"}, #"Перевод без пробелов", {"pt"}, "Перевод", JoinKind.LeftOuter),
+			#"Развернули перевод" = Table.ExpandTableColumn(#"Добавили перевод категории", "Перевод", {"en"}),
+			#"Категория (англ., иначе порт.)" = Table.AddColumn(#"Развернули перевод", "Категория", each if [en] <> null and [en] <> "" then [en] else if [product_category_name] <> null and [product_category_name] <> "" then [product_category_name] else "(без категории)", type text),
+			#"Оставили нужные столбцы" = Table.SelectColumns(#"Категория (англ., иначе порт.)", {"product_id", "Категория", "product_category_name"}),
+			#"Понятные названия" = Table.RenameColumns(#"Оставили нужные столбцы", {{"product_category_name", "Категория (порт.)"}})
+		in
+			#"Понятные названия"
+	lineageTag: e9e8b092-57f4-45e2-b729-17b150d531a4
+	queryGroup: '3. Промежуточные'
+
+	annotation PBI_ResultType = Table
+
+/// ABC-классификация категорий за весь период: A - до 80% накопленного GMV, B - до 95%, C - остальное.
+expression Категории_ABC =
+		let
+			Источник = FactOrderItems,
+			#"Добавили категорию" = Table.NestedJoin(Источник, {"product_id"}, Товары_этап, {"product_id"}, "Товар", JoinKind.LeftOuter),
+			#"Развернули категорию" = Table.ExpandTableColumn(#"Добавили категорию", "Товар", {"Категория"}),
+			#"GMV по категориям" = Table.Group(#"Развернули категорию", {"Категория"}, {{"GMV категории", each List.Sum([Цена]), type number}}),
+			#"Сортировка по GMV" = Table.Sort(#"GMV по категориям", {{"GMV категории", Order.Descending}, {"Категория", Order.Ascending}}),
+			#"Ранг по GMV" = Table.AddIndexColumn(#"Сортировка по GMV", "Ранг категории", 1, 1, Int64.Type),
+			ИтогоGMV = List.Sum(#"Ранг по GMV"[GMV категории]),
+			СписокGMV = List.Buffer(#"Ранг по GMV"[GMV категории]),
+			НакопленныйGMV = List.Generate(() => [i = 0, s = СписокGMV{0}], each [i] < List.Count(СписокGMV), each [i = [i] + 1, s = [s] + СписокGMV{[i] + 1}], each [s]),
+			#"Добавили накопленный GMV" = Table.FromColumns(Table.ToColumns(#"Ранг по GMV") & {НакопленныйGMV}, Table.ColumnNames(#"Ранг по GMV") & {"Накопленный GMV"}),
+			#"ABC-группа категории" = Table.AddColumn(#"Добавили накопленный GMV", "ABC категории", each let ДоЭтой = ([Накопленный GMV] - [GMV категории]) / ИтогоGMV in if ДоЭтой < 0.8 then "A" else if ДоЭтой < 0.95 then "B" else "C", type text),
+			#"Оставили нужные столбцы" = Table.SelectColumns(#"ABC-группа категории", {"Категория", "Ранг категории", "ABC категории"}),
+			#"Типы столбцов" = Table.TransformColumnTypes(#"Оставили нужные столбцы", {{"Категория", type text}, {"Ранг категории", Int64.Type}, {"ABC категории", type text}})
+		in
+			#"Типы столбцов"
+	lineageTag: e6bd0b80-dd3a-4df1-8e91-3df3dc356522
+	queryGroup: '3. Промежуточные'
+
+	annotation PBI_ResultType = Table
+

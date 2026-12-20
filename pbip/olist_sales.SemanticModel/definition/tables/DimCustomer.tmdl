@@ -1,0 +1,58 @@
+/// Покупатель заказа (customer_id = покупатель в конкретном заказе) и его штат/регион. Для подсчёта людей используется customer_unique_id.
+table DimCustomer
+	lineageTag: 18180851-5819-4d87-9a73-a4b71d8883e9
+
+	column customer_id
+		dataType: string
+		isHidden
+		isKey
+		lineageTag: 806c651e-9314-49f4-b465-9f412f08cfe6
+		summarizeBy: none
+		sourceColumn: customer_id
+
+	column customer_unique_id
+		dataType: string
+		isHidden
+		lineageTag: 6db4b713-37ed-4022-876f-6a27d66e0bd9
+		summarizeBy: none
+		sourceColumn: customer_unique_id
+
+	column Город
+		dataType: string
+		lineageTag: 0e388428-0d4c-4337-bdf3-2e5bda76c750
+		summarizeBy: none
+		sourceColumn: Город
+
+	column Штат
+		dataType: string
+		lineageTag: 688adda7-e087-430b-b063-58da7b45030f
+		summarizeBy: none
+		sourceColumn: Штат
+
+	column Регион
+		dataType: string
+		lineageTag: f9207a49-5893-4a57-925d-a118a9eb92a3
+		summarizeBy: none
+		sourceColumn: Регион
+
+	partition DimCustomer = m
+		mode: import
+		queryGroup: '4. Модель'
+		source =
+				let
+					Источник = Src_Customers,
+					#"Убрали пробелы" = Table.TransformColumns(Источник, {{"customer_id", Text.Trim, type text}, {"customer_unique_id", Text.Trim, type text}, {"customer_city", Text.Trim, type text}, {"customer_state", Text.Trim, type text}}),
+					#"Город с заглавной буквы" = Table.TransformColumns(#"Убрали пробелы", {{"customer_city", Text.Proper, type text}}),
+					#"Макрорегион Бразилии" = Table.AddColumn(#"Город с заглавной буквы", "Регион", each
+						if List.Contains({"SP", "RJ", "MG", "ES"}, [customer_state]) then "Юго-Восток"
+						else if List.Contains({"PR", "SC", "RS"}, [customer_state]) then "Юг"
+						else if List.Contains({"DF", "GO", "MT", "MS"}, [customer_state]) then "Центро-Запад"
+						else if List.Contains({"BA", "PE", "CE", "MA", "PB", "RN", "AL", "SE", "PI"}, [customer_state]) then "Северо-Восток"
+						else "Север", type text),
+					#"Оставили нужные столбцы" = Table.SelectColumns(#"Макрорегион Бразилии", {"customer_id", "customer_unique_id", "customer_city", "customer_state", "Регион"}),
+					#"Понятные названия" = Table.RenameColumns(#"Оставили нужные столбцы", {{"customer_city", "Город"}, {"customer_state", "Штат"}})
+				in
+					#"Понятные названия"
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,144 @@
+/// Факт: реализованные заказы (1 строка = 1 заказ). Период 01.01.2017–31.08.2018, без canceled/unavailable.
+table FactOrders
+	lineageTag: 4b9ee9d7-a79d-4a13-bf1a-69ddbe2b64a6
+
+	column order_id
+		dataType: string
+		isHidden
+		lineageTag: c9b53391-5403-430c-baa5-50bea3d78f87
+		summarizeBy: none
+		sourceColumn: order_id
+
+	column customer_id
+		dataType: string
+		isHidden
+		lineageTag: c831874a-26a6-4738-9ea7-3a64f6c3ff6f
+		summarizeBy: none
+		sourceColumn: customer_id
+
+	column customer_unique_id
+		dataType: string
+		isHidden
+		lineageTag: dcdb53de-6103-44fb-8939-c000ffcefe10
+		summarizeBy: none
+		sourceColumn: customer_unique_id
+
+	column Статус
+		dataType: string
+		lineageTag: 1f6ecd65-8ce7-4672-b64d-e4a5b0852a46
+		summarizeBy: none
+		sourceColumn: Статус
+
+	column 'Время покупки'
+		dataType: dateTime
+		isHidden
+		formatString: dd.MM.yyyy HH:mm
+		lineageTag: 1d97ba9f-1a21-400e-ba1e-65e5101ba723
+		summarizeBy: none
+		sourceColumn: Время покупки
+
+	column 'Время доставки'
+		dataType: dateTime
+		isHidden
+		formatString: dd.MM.yyyy HH:mm
+		lineageTag: a5e66ffc-e68e-49fd-8074-5e54e242689a
+		summarizeBy: none
+		sourceColumn: Время доставки
+
+	column 'Ожидаемая дата доставки'
+		dataType: dateTime
+		isHidden
+		formatString: dd.MM.yyyy
+		lineageTag: 6b08c623-b923-432f-92fe-01abbded2f8e
+		summarizeBy: none
+		sourceColumn: Ожидаемая дата доставки
+
+	column 'Оценка заказа'
+		dataType: double
+		isHidden
+		formatString: 0.00
+		lineageTag: dcc1ceff-c46b-4dbd-8999-c27870b1df5e
+		summarizeBy: none
+		sourceColumn: Оценка заказа
+
+	column 'Дата заказа'
+		dataType: dateTime
+		isHidden
+		formatString: dd.MM.yyyy
+		lineageTag: e3ca8cd1-1c0e-43d1-b569-330e8c79c26b
+		summarizeBy: none
+		sourceColumn: Дата заказа
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Доставлен
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: c8970419-9991-4e43-8813-7f04d564943c
+		summarizeBy: none
+		sourceColumn: Доставлен
+
+	column 'Срок доставки, дн'
+		dataType: double
+		isHidden
+		formatString: 0.0
+		lineageTag: 08f559e8-c410-4761-8389-d376b78ee999
+		summarizeBy: none
+		sourceColumn: Срок доставки, дн
+
+	column 'Дней опоздания'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: bebb4bdc-3cb8-4fb2-8f9f-740fdee67a01
+		summarizeBy: none
+		sourceColumn: Дней опоздания
+
+	column Опоздание
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 05d21c04-2585-407a-aa46-011eddea501e
+		summarizeBy: none
+		sourceColumn: Опоздание
+
+	column 'Корзина опоздания'
+		dataType: string
+		lineageTag: 3d3851a4-dcb7-40da-99a9-8866bb691500
+		summarizeBy: none
+		sourceColumn: Корзина опоздания
+		sortByColumn: 'Порядок корзины'
+
+	column 'Порядок корзины'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 6fa0ad43-42e3-4bff-9f8e-4f22796fcfd9
+		summarizeBy: none
+		sourceColumn: Порядок корзины
+
+	partition FactOrders = m
+		mode: import
+		queryGroup: '4. Модель'
+		source =
+				let
+					Источник = Заказы_этап,
+					#"Добавили уникального клиента" = Table.NestedJoin(Источник, {"customer_id"}, DimCustomer, {"customer_id"}, "Клиент", JoinKind.LeftOuter),
+					#"Развернули customer_unique_id" = Table.ExpandTableColumn(#"Добавили уникального клиента", "Клиент", {"customer_unique_id"}),
+					#"Добавили оценку заказа" = Table.NestedJoin(#"Развернули customer_unique_id", {"order_id"}, Оценки_этап, {"order_id"}, "Отзыв", JoinKind.LeftOuter),
+					#"Развернули оценку" = Table.ExpandTableColumn(#"Добавили оценку заказа", "Отзыв", {"Оценка заказа"}),
+					#"Дата заказа" = Table.AddColumn(#"Развернули оценку", "Дата заказа", each Date.From([order_purchase_timestamp]), type date),
+					#"Флаг: доставлен" = Table.AddColumn(#"Дата заказа", "Доставлен", each if [order_status] = "delivered" and [order_delivered_customer_date] <> null then 1 else 0, Int64.Type),
+					#"Срок доставки в днях" = Table.AddColumn(#"Флаг: доставлен", "Срок доставки, дн", each if [Доставлен] = 1 then Duration.TotalDays([order_delivered_customer_date] - [order_purchase_timestamp]) else null, type number),
+					#"Дней опоздания (по датам)" = Table.AddColumn(#"Срок доставки в днях", "Дней опоздания", each if [Доставлен] = 1 then Duration.Days(Date.From([order_delivered_customer_date]) - Date.From([order_estimated_delivery_date])) else null, Int64.Type),
+					#"Флаг: опоздание" = Table.AddColumn(#"Дней опоздания (по датам)", "Опоздание", each if [Доставлен] = 1 then (if [Дней опоздания] > 0 then 1 else 0) else null, Int64.Type),
+					#"Корзина опоздания" = Table.AddColumn(#"Флаг: опоздание", "Корзина опоздания", each if [Доставлен] = 0 then "Не доставлен" else if [Дней опоздания] <= 0 then "Вовремя" else if [Дней опоздания] <= 3 then "1–3 дня" else if [Дней опоздания] <= 7 then "4–7 дней" else "8+ дней", type text),
+					#"Порядок корзины" = Table.AddColumn(#"Корзина опоздания", "Порядок корзины", each if [Доставлен] = 0 then 5 else if [Дней опоздания] <= 0 then 1 else if [Дней опоздания] <= 3 then 2 else if [Дней опоздания] <= 7 then 3 else 4, Int64.Type),
+					#"Понятные названия" = Table.RenameColumns(#"Порядок корзины", {{"order_status", "Статус"}, {"order_purchase_timestamp", "Время покупки"}, {"order_delivered_customer_date", "Время доставки"}, {"order_estimated_delivery_date", "Ожидаемая дата доставки"}}),
+					#"Типы столбцов" = Table.TransformColumnTypes(#"Понятные названия", {{"customer_unique_id", type text}, {"Оценка заказа", type number}})
+				in
+					#"Типы столбцов"
+
+	annotation PBI_ResultType = Table
+

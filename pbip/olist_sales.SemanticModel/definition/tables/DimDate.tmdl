@@ -1,0 +1,89 @@
+/// Календарь 01.01.2017–31.08.2018 (полные месяцы анализа). Отмечен как таблица дат.
+table DimDate
+	lineageTag: a01a4a0e-5904-44d2-a0d8-f4f4a49af02d
+	dataCategory: Time
+
+	column Дата
+		dataType: dateTime
+		isKey
+		formatString: dd.MM.yyyy
+		lineageTag: 915bbe09-0ef7-40ba-9464-0daea87d0f54
+		summarizeBy: none
+		sourceColumn: Дата
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Год
+		dataType: int64
+		formatString: 0
+		lineageTag: b80c90ad-0528-41b4-8a78-582c79ab93d1
+		summarizeBy: none
+		sourceColumn: Год
+
+	column 'Номер месяца'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 0f5c8c60-e4e7-44c6-bbaf-38e7d39f0549
+		summarizeBy: none
+		sourceColumn: Номер месяца
+
+	column Месяц
+		dataType: string
+		lineageTag: 3defc00c-a389-46ed-abeb-a571a694b318
+		summarizeBy: none
+		sourceColumn: Месяц
+		sortByColumn: 'Номер месяца'
+
+	column Год-месяц
+		dataType: string
+		lineageTag: da4da6bf-6910-4878-ad93-de814640050c
+		summarizeBy: none
+		sourceColumn: Год-месяц
+		sortByColumn: 'Ключ год-месяц'
+
+	column 'Ключ год-месяц'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: f804e179-1372-4663-b47e-f562f40ac315
+		summarizeBy: none
+		sourceColumn: Ключ год-месяц
+
+	column 'Начало месяца'
+		dataType: dateTime
+		formatString: MMM yyyy
+		lineageTag: df5a63d7-1b11-45f2-aac1-7288c34d3d1a
+		summarizeBy: none
+		sourceColumn: Начало месяца
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Квартал
+		dataType: string
+		lineageTag: b20cc4cc-5d0f-40b9-89d0-a91e3869f6fd
+		summarizeBy: none
+		sourceColumn: Квартал
+
+	partition DimDate = m
+		mode: import
+		queryGroup: '4. Модель'
+		source =
+				let
+					Начало = #date(2017, 1, 1),
+					Конец = #date(2018, 8, 31),
+					#"Список дат" = List.Dates(Начало, Duration.Days(Конец - Начало) + 1, #duration(1, 0, 0, 0)),
+					#"Таблица дат" = Table.FromList(#"Список дат", Splitter.SplitByNothing(), type table [Дата = date]),
+					МесяцыРус = {"янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"},
+					#"Год" = Table.AddColumn(#"Таблица дат", "Год", each Date.Year([Дата]), Int64.Type),
+					#"Номер месяца" = Table.AddColumn(#"Год", "Номер месяца", each Date.Month([Дата]), Int64.Type),
+					#"Месяц" = Table.AddColumn(#"Номер месяца", "Месяц", each МесяцыРус{Date.Month([Дата]) - 1}, type text),
+					#"Год-месяц" = Table.AddColumn(#"Месяц", "Год-месяц", each МесяцыРус{Date.Month([Дата]) - 1} & " " & Text.From(Date.Year([Дата])), type text),
+					#"Ключ год-месяц" = Table.AddColumn(#"Год-месяц", "Ключ год-месяц", each Date.Year([Дата]) * 100 + Date.Month([Дата]), Int64.Type),
+					#"Начало месяца" = Table.AddColumn(#"Ключ год-месяц", "Начало месяца", each Date.StartOfMonth([Дата]), type date),
+					#"Квартал" = Table.AddColumn(#"Начало месяца", "Квартал", each Text.From(Date.Year([Дата])) & " Q" & Text.From(Date.QuarterOfYear([Дата])), type text)
+				in
+					#"Квартал"
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,299 @@
+/// Таблица мер. Меры по заказам (FactOrders) учитывают срез по категории/продавцу через позиции заказа (TREATAS), связи остаются однонаправленными.
+table Меры
+	lineageTag: 5822795c-971b-45f4-aea2-f84ea71f4765
+
+	/// GMV = сумма цены товаров в реализованных заказах, без доставки (BRL).
+	measure GMV = SUM(FactOrderItems[Цена])
+		formatString: #,0
+		displayFolder: 1. Продажи
+		lineageTag: 230130d7-ca7b-4729-8985-c3707691d892
+
+	/// Число реализованных заказов. При срезе по категории/продавцу - заказы, где есть такие позиции.
+	measure Заказы =
+			VAR _byItems = ISCROSSFILTERED(DimProduct) || ISCROSSFILTERED(DimSeller)
+			RETURN
+				IF(
+					_byItems,
+					CALCULATE(COUNTROWS(FactOrders), TREATAS(VALUES(FactOrderItems[order_id]), FactOrders[order_id])),
+					COUNTROWS(FactOrders)
+				)
+		formatString: #,0
+		displayFolder: 1. Продажи
+		lineageTag: 2ec01e37-8726-488f-a465-3217cab25629
+
+	/// Средний чек = GMV / Заказы.
+	measure 'Средний чек' = DIVIDE([GMV], [Заказы])
+		formatString: #,0.0
+		displayFolder: 1. Продажи
+		lineageTag: ebb3ca30-094b-4c32-81bd-f71ad0b8bfec
+
+	measure Фрахт = SUM(FactOrderItems[Фрахт])
+		formatString: #,0
+		displayFolder: 1. Продажи
+		lineageTag: 3a93486e-18cc-4cd7-ad50-5e3735c28f81
+
+	/// Доля доставки в сумме, которую платит покупатель: Фрахт / (GMV + Фрахт).
+	measure 'Доля фрахта' = DIVIDE([Фрахт], [GMV] + [Фрахт])
+		formatString: 0.0%
+		displayFolder: 1. Продажи
+		lineageTag: 0f78547c-120b-4756-b7e4-a8492fc3c31d
+
+	/// GMV того же периода годом ранее (для сравнения по месяцам).
+	measure 'GMV прошлый год' = CALCULATE([GMV], SAMEPERIODLASTYEAR(DimDate[Дата]))
+		formatString: #,0
+		displayFolder: 1. Продажи
+		lineageTag: 465bf2e5-7ea0-469e-9b55-49ada679623c
+
+	measure 'GMV янв–авг 2017' = CALCULATE([GMV], REMOVEFILTERS(DimDate), DimDate[Год] = 2017, DimDate[Номер месяца] <= 8)
+		formatString: #,0
+		displayFolder: 1. Продажи
+		lineageTag: 2075cc55-722b-46d8-9ef9-5152c9e16ad0
+
+	measure 'GMV янв–авг 2018' = CALCULATE([GMV], REMOVEFILTERS(DimDate), DimDate[Год] = 2018, DimDate[Номер месяца] <= 8)
+		formatString: #,0
+		displayFolder: 1. Продажи
+		lineageTag: d97ed5b2-aadc-4027-b526-a52044e3a4a4
+
+	/// Рост GMV к тем же месяцам прошлого года. Итог = янв–авг 2018 vs янв–авг 2017; в разрезе месяца 2018 - месяц к месяцу год назад.
+	measure 'GMV YoY %' =
+			VAR _months2018 = CALCULATETABLE(VALUES(DimDate[Номер месяца]), DimDate[Год] = 2018)
+			VAR _cur = CALCULATE([GMV], REMOVEFILTERS(DimDate), DimDate[Год] = 2018, TREATAS(_months2018, DimDate[Номер месяца]))
+			VAR _prev = CALCULATE([GMV], REMOVEFILTERS(DimDate), DimDate[Год] = 2017, TREATAS(_months2018, DimDate[Номер месяца]))
+			RETURN
+				IF(COUNTROWS(_months2018) > 0, DIVIDE(_cur - _prev, _prev))
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 1. Продажи
+		lineageTag: 37972fa4-6b80-4fc3-a4d4-a8bfc40a29d4
+
+	/// Доля в GMV выбранного среза (по категориям, продавцам, штатам).
+	measure 'Доля GMV' = DIVIDE([GMV], CALCULATE([GMV], ALLSELECTED(DimProduct), ALLSELECTED(DimSeller), ALLSELECTED(DimCustomer)))
+		formatString: 0.0%
+		displayFolder: 1. Продажи
+		lineageTag: 71c37d7d-4a79-498c-b665-df620a4df7db
+
+	/// Для бар-чарта топ-15: GMV только у 15 крупнейших категорий в текущем срезе.
+	measure 'GMV (топ-15 категорий)' =
+			IF(
+				ISINSCOPE(DimProduct[Категория]),
+				VAR _rank = RANKX(ALLSELECTED(DimProduct[Категория]), [GMV], , DESC)
+				RETURN IF(_rank <= 15, [GMV])
+			)
+		formatString: #,0
+		displayFolder: 1. Продажи
+		lineageTag: a48abf2f-e187-4db5-bd56-d4dca7d1a894
+
+	/// Покупатели = уникальные customer_unique_id с реализованными заказами.
+	measure Клиенты =
+			VAR _byItems = ISCROSSFILTERED(DimProduct) || ISCROSSFILTERED(DimSeller)
+			RETURN
+				IF(
+					_byItems,
+					CALCULATE(DISTINCTCOUNT(FactOrders[customer_unique_id]), TREATAS(VALUES(FactOrderItems[order_id]), FactOrders[order_id])),
+					DISTINCTCOUNT(FactOrders[customer_unique_id])
+				)
+		formatString: #,0
+		displayFolder: 2. Клиенты
+		lineageTag: ec1ade75-5edf-4ec5-ad78-595ba629f371
+
+	/// Покупатели (customer_unique_id) с 2+ заказами в текущем срезе.
+	measure 'Повторные клиенты' =
+			VAR _byItems = ISCROSSFILTERED(DimProduct) || ISCROSSFILTERED(DimSeller)
+			VAR _repeat = COUNTROWS(FILTER(VALUES(FactOrders[customer_unique_id]), CALCULATE(COUNTROWS(FactOrders)) >= 2))
+			RETURN
+				IF(
+					_byItems,
+					CALCULATE(
+						COUNTROWS(FILTER(VALUES(FactOrders[customer_unique_id]), CALCULATE(COUNTROWS(FactOrders)) >= 2)),
+						TREATAS(VALUES(FactOrderItems[order_id]), FactOrders[order_id])
+					),
+					_repeat
+				)
+		formatString: #,0
+		displayFolder: 2. Клиенты
+		lineageTag: 075f771d-f506-4a2a-8812-8f31fc02a762
+
+	measure '% повторных' = DIVIDE([Повторные клиенты], [Клиенты])
+		formatString: 0.0%
+		displayFolder: 2. Клиенты
+		lineageTag: 0016ca2f-51d1-4487-8267-cbad537dc2e0
+
+	/// Продавцы с продажами в срезе.
+	measure Продавцы = DISTINCTCOUNT(FactOrderItems[seller_id])
+		formatString: #,0
+		displayFolder: 3. Продавцы и категории
+		lineageTag: 1c8155f6-d628-4092-910e-a62382c2bc5f
+
+	measure 'Доля продавцов' = DIVIDE([Продавцы], CALCULATE([Продавцы], ALLSELECTED(DimSeller)))
+		formatString: 0.0%
+		displayFolder: 3. Продавцы и категории
+		lineageTag: b155c707-2293-48c9-91f2-9308bfb40af0
+
+	/// Продавцы группы A (ABC за весь период, колонка DimSeller[ABC продавца]).
+	measure 'Продавцов в группе A' = CALCULATE([Продавцы], DimSeller[ABC продавца] = "A")
+		formatString: #,0
+		displayFolder: 3. Продавцы и категории
+		lineageTag: 08b6ec2b-0f96-4a8c-864e-cec1d7955624
+
+	measure 'Доля продавцов группы A' = DIVIDE([Продавцов в группе A], [Продавцы])
+		formatString: 0.0%
+		displayFolder: 3. Продавцы и категории
+		lineageTag: 452e6b94-6d14-4c13-a9cb-65a313ea517a
+
+	measure 'Доля GMV группы A' = DIVIDE(CALCULATE([GMV], DimSeller[ABC продавца] = "A"), [GMV])
+		formatString: 0.0%
+		displayFolder: 3. Продавцы и категории
+		lineageTag: 157b5463-dab2-44c5-b218-89f5d3ce1bef
+
+	/// Доля GMV, которую дают 10% крупнейших продавцов в текущем срезе (динамически).
+	measure 'Доля GMV топ-10% продавцов' =
+			VAR _t = ADDCOLUMNS(VALUES(FactOrderItems[seller_id]), "@g", [GMV])
+			VAR _k = ROUNDUP(COUNTROWS(_t) * 0.1, 0)
+			RETURN DIVIDE(SUMX(TOPN(_k, _t, [@g], DESC), [@g]), [GMV])
+		formatString: 0.0%
+		displayFolder: 3. Продавцы и категории
+		lineageTag: 9c195739-fc91-4176-b988-5b1775fc3b09
+
+	measure 'Категорий с продажами' = CALCULATE(DISTINCTCOUNT(DimProduct[Категория]), FactOrderItems)
+		formatString: #,0
+		displayFolder: 3. Продавцы и категории
+		lineageTag: 2e9209fd-7e8c-41bc-bf47-f9a83eb147a3
+
+	/// Накопленная доля GMV (Парето): доля GMV всех продавцов/категорий с GMV не меньше текущего. Работает в разрезе продавца или категории.
+	measure 'Накопленная доля (Парето)' =
+			VAR _cur = [GMV]
+			VAR _sellerScope = ISINSCOPE(DimSeller[Продавец]) || ISINSCOPE(DimSeller[seller_id]) || ISINSCOPE(DimSeller[Ранг по GMV])
+			VAR _catScope = ISINSCOPE(DimProduct[Категория])
+			RETURN
+				SWITCH(
+					TRUE(),
+					ISBLANK(_cur), BLANK(),
+					_sellerScope,
+						VAR _t = CALCULATETABLE(ADDCOLUMNS(VALUES(DimSeller[seller_id]), "@g", [GMV]), ALLSELECTED(DimSeller))
+						RETURN DIVIDE(SUMX(FILTER(_t, [@g] >= _cur), [@g]), SUMX(_t, [@g])),
+					_catScope,
+						VAR _t = CALCULATETABLE(ADDCOLUMNS(VALUES(DimProduct[Категория]), "@g", [GMV]), ALLSELECTED(DimProduct))
+						RETURN DIVIDE(SUMX(FILTER(_t, [@g] >= _cur), [@g]), SUMX(_t, [@g])),
+					BLANK()
+				)
+		formatString: 0.0%
+		displayFolder: 3. Продавцы и категории
+		lineageTag: c61c67e5-2f1b-40fa-a921-f2a6e0bad04a
+
+	/// ABC-группа продавца или категории в текущем срезе: A - пока накопленная доля до него < 80%, B - < 95%, C - остальные.
+	measure ABC-группа =
+			VAR _cur = [GMV]
+			VAR _sellerScope = ISINSCOPE(DimSeller[Продавец]) || ISINSCOPE(DimSeller[seller_id]) || ISINSCOPE(DimSeller[Ранг по GMV])
+			VAR _catScope = ISINSCOPE(DimProduct[Категория])
+			VAR _prevSeller =
+				IF(
+					_sellerScope,
+					VAR _t = CALCULATETABLE(ADDCOLUMNS(VALUES(DimSeller[seller_id]), "@g", [GMV]), ALLSELECTED(DimSeller))
+					RETURN DIVIDE(SUMX(FILTER(_t, [@g] > _cur), [@g]) + 0, SUMX(_t, [@g]))
+				)
+			VAR _prevCat =
+				IF(
+					_catScope,
+					VAR _t = CALCULATETABLE(ADDCOLUMNS(VALUES(DimProduct[Категория]), "@g", [GMV]), ALLSELECTED(DimProduct))
+					RETURN DIVIDE(SUMX(FILTER(_t, [@g] > _cur), [@g]) + 0, SUMX(_t, [@g]))
+				)
+			VAR _prev = IF(_sellerScope, _prevSeller, _prevCat)
+			RETURN
+				IF(
+					ISBLANK(_cur) || NOT (_sellerScope || _catScope),
+					BLANK(),
+					IF(_prev < 0.8, "A", IF(_prev < 0.95, "B", "C"))
+				)
+		displayFolder: 3. Продавцы и категории
+		lineageTag: 198e8438-5e41-4357-963c-3ceadd1ef0a4
+
+	/// Средняя оценка заказа (оценка заказа = средняя review_score по заказу).
+	measure 'Средняя оценка' =
+			VAR _byItems = ISCROSSFILTERED(DimProduct) || ISCROSSFILTERED(DimSeller)
+			RETURN
+				IF(
+					_byItems,
+					CALCULATE(AVERAGE(FactOrders[Оценка заказа]), TREATAS(VALUES(FactOrderItems[order_id]), FactOrders[order_id])),
+					AVERAGE(FactOrders[Оценка заказа])
+				)
+		formatString: 0.00
+		displayFolder: 4. Доставка и оценка
+		lineageTag: 53282ec7-d46e-471c-ab09-606d5c3b33e5
+
+	/// Доля заказов с оценкой 1–2.
+	measure '% низких оценок (1–2)' =
+			VAR _byItems = ISCROSSFILTERED(DimProduct) || ISCROSSFILTERED(DimSeller)
+			VAR _calc = DIVIDE(CALCULATE(COUNTROWS(FactOrders), FactOrders[Оценка заказа] <= 2), COUNT(FactOrders[Оценка заказа]))
+			RETURN
+				IF(
+					_byItems,
+					CALCULATE(
+						DIVIDE(CALCULATE(COUNTROWS(FactOrders), FactOrders[Оценка заказа] <= 2), COUNT(FactOrders[Оценка заказа])),
+						TREATAS(VALUES(FactOrderItems[order_id]), FactOrders[order_id])
+					),
+					_calc
+				)
+		formatString: 0.0%
+		displayFolder: 4. Доставка и оценка
+		lineageTag: 47519c76-7e27-4307-ad42-b50a0b29ebd8
+
+	measure 'Оценка: вовремя' = CALCULATE([Средняя оценка], FactOrders[Доставлен] = 1, FactOrders[Опоздание] = 0)
+		formatString: 0.00
+		displayFolder: 4. Доставка и оценка
+		lineageTag: 088f2cb5-a593-4aee-8e67-622f16d6b326
+
+	measure 'Оценка: с опозданием' = CALCULATE([Средняя оценка], FactOrders[Доставлен] = 1, FactOrders[Опоздание] = 1)
+		formatString: 0.00
+		displayFolder: 4. Доставка и оценка
+		lineageTag: c85070c7-d139-421f-80b1-bd820c1b5ad6
+
+	/// Доля опоздавших среди доставленных заказов: дата доставки > ожидаемой даты (по дням).
+	measure '% опозданий' =
+			VAR _byItems = ISCROSSFILTERED(DimProduct) || ISCROSSFILTERED(DimSeller)
+			RETURN
+				IF(
+					_byItems,
+					CALCULATE(DIVIDE(SUM(FactOrders[Опоздание]), COUNT(FactOrders[Опоздание])), TREATAS(VALUES(FactOrderItems[order_id]), FactOrders[order_id])),
+					DIVIDE(SUM(FactOrders[Опоздание]), COUNT(FactOrders[Опоздание]))
+				)
+		formatString: 0.0%
+		displayFolder: 4. Доставка и оценка
+		lineageTag: c3350b4d-5be5-4092-a8ad-9d74c8645a04
+
+	/// Средний срок от покупки до доставки покупателю, дней (только доставленные заказы).
+	measure 'Ср. срок доставки' =
+			VAR _byItems = ISCROSSFILTERED(DimProduct) || ISCROSSFILTERED(DimSeller)
+			RETURN
+				IF(
+					_byItems,
+					CALCULATE(AVERAGE(FactOrders[Срок доставки, дн]), TREATAS(VALUES(FactOrderItems[order_id]), FactOrders[order_id])),
+					AVERAGE(FactOrders[Срок доставки, дн])
+				)
+		formatString: 0.0
+		displayFolder: 4. Доставка и оценка
+		lineageTag: 7a3016df-f9d7-45fb-98d8-bddf5c93549a
+
+	/// Доля заказов в корзине опоздания среди показанных корзин.
+	measure 'Доля заказов' = DIVIDE([Заказы], CALCULATE([Заказы], ALLSELECTED(FactOrders[Корзина опоздания]), ALLSELECTED(FactOrders[Порядок корзины])))
+		formatString: 0.0%
+		displayFolder: 4. Доставка и оценка
+		lineageTag: 7ff32486-e35a-4fc7-b1f6-2185752a71f4
+
+	measure 'Штатов с заказами' = CALCULATE(DISTINCTCOUNT(DimCustomer[Штат]), FactOrders)
+		formatString: #,0
+		displayFolder: 4. Доставка и оценка
+		lineageTag: 967fbbbd-6004-472d-b568-2fcc4321a636
+
+	column Служебный
+		dataType: string
+		isHidden
+		lineageTag: 27bc90d4-9ec1-4bb7-a439-09a8c99dd3c2
+		summarizeBy: none
+		sourceColumn: Служебный
+
+	partition Меры = m
+		mode: import
+		queryGroup: '4. Модель'
+		source = #table(type table [Служебный = text], {})
+
+	annotation PBI_ResultType = Table
+

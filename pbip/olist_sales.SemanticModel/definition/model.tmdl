@@ -1,0 +1,38 @@
+model Model
+	culture: ru-RU
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: ru-RU
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+queryGroup '1. Параметры'
+
+	annotation PBI_QueryGroupOrder = 0
+
+queryGroup '2. Источники (CSV)'
+
+	annotation PBI_QueryGroupOrder = 1
+
+queryGroup '3. Промежуточные'
+
+	annotation PBI_QueryGroupOrder = 2
+
+queryGroup '4. Модель'
+
+	annotation PBI_QueryGroupOrder = 3
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_ProTooling = ["DevMode"]
+
+annotation PBI_QueryOrder = ["ПапкаДанных","Src_Orders","Src_OrderItems","Src_Reviews","Src_Customers","Src_Products","Src_Translation","Src_Sellers","Заказы_этап","Оценки_этап","Товары_этап","Категории_ABC","DimDate","DimCustomer","DimProduct","DimSeller","FactOrders","FactOrderItems","Меры"]
+
+ref table Меры
+ref table FactOrders
+ref table FactOrderItems
+ref table DimDate
+ref table DimCustomer
+ref table DimProduct
+ref table DimSeller
+

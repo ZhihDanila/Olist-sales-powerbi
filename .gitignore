@@ -1,0 +1,6 @@
+# Исходные CSV (~64 МБ) не храним в репозитории — скачиваются по ссылкам из README
+data/raw/*.csv
+
+# Служебные файлы Power BI Project
+**/.pbi/localSettings.json
+**/.pbi/cache.abf

@@ -1,0 +1,106 @@
+/// Продавцы с продажами в периоде. Ранг, накопленная доля, ABC и дециль посчитаны за весь период в Power Query.
+table DimSeller
+	lineageTag: ff65973e-8287-4ba1-8211-92eebb6ad921
+
+	column seller_id
+		dataType: string
+		isHidden
+		isKey
+		lineageTag: 7e17fa71-9b6c-4b3a-a7c2-5ac5d45ca3db
+		summarizeBy: none
+		sourceColumn: seller_id
+
+	column Продавец
+		dataType: string
+		lineageTag: 1d3434b4-7a68-454b-ab3f-a8d38fab49d0
+		summarizeBy: none
+		sourceColumn: Продавец
+
+	column 'Город продавца'
+		dataType: string
+		lineageTag: d8e20cbd-17c5-4d1d-bc61-d7d022a39806
+		summarizeBy: none
+		sourceColumn: Город продавца
+
+	column 'Штат продавца'
+		dataType: string
+		lineageTag: 2429b408-169f-4dfe-9c45-dc3408aaede6
+		summarizeBy: none
+		sourceColumn: Штат продавца
+
+	column 'GMV продавца (период)'
+		dataType: double
+		isHidden
+		formatString: #,0
+		lineageTag: 5b44b181-88de-4860-926e-4c62d3555f07
+		summarizeBy: none
+		sourceColumn: GMV продавца (период)
+
+	column 'Ранг по GMV'
+		dataType: int64
+		formatString: 0
+		lineageTag: fa08039f-8a02-482a-bc87-05d18578cb75
+		summarizeBy: none
+		sourceColumn: Ранг по GMV
+
+	column 'Накопленная доля GMV'
+		dataType: double
+		isHidden
+		formatString: 0.0%
+		lineageTag: 70893c84-202e-4547-b881-7ebcdf4501e7
+		summarizeBy: none
+		sourceColumn: Накопленная доля GMV
+
+	column 'ABC продавца'
+		dataType: string
+		lineageTag: 977a2288-7735-406c-be54-30db051508d4
+		summarizeBy: none
+		sourceColumn: ABC продавца
+
+	column 'Дециль продавца'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: f051a6c3-04f1-440a-9e5a-66f0259456c0
+		summarizeBy: none
+		sourceColumn: Дециль продавца
+
+	column 'Группа продавцов (дециль)'
+		dataType: string
+		lineageTag: 212281bd-1f37-4109-aeef-fec1cc8e4ed5
+		summarizeBy: none
+		sourceColumn: Группа продавцов (дециль)
+		sortByColumn: 'Дециль продавца'
+
+	partition DimSeller = m
+		mode: import
+		queryGroup: '4. Модель'
+		source =
+				let
+					Источник = Src_Sellers,
+					#"Убрали пробелы" = Table.TransformColumns(Источник, {{"seller_id", Text.Trim, type text}, {"seller_city", Text.Trim, type text}, {"seller_state", Text.Trim, type text}}),
+					#"GMV продавца за период" = Table.Group(FactOrderItems, {"seller_id"}, {{"GMV продавца (период)", each List.Sum([Цена]), type number}}),
+					#"Только продавцы с продажами" = Table.NestedJoin(#"Убрали пробелы", {"seller_id"}, #"GMV продавца за период", {"seller_id"}, "Продажи", JoinKind.Inner),
+					#"Развернули GMV" = Table.ExpandTableColumn(#"Только продавцы с продажами", "Продажи", {"GMV продавца (период)"}),
+					#"Сортировка по GMV" = Table.Sort(#"Развернули GMV", {{"GMV продавца (период)", Order.Descending}, {"seller_id", Order.Ascending}}),
+					#"Ранг по GMV" = Table.AddIndexColumn(#"Сортировка по GMV", "Ранг по GMV", 1, 1, Int64.Type),
+					ИтогоGMV = List.Sum(#"Ранг по GMV"[#"GMV продавца (период)"]),
+					ЧислоПродавцов = Table.RowCount(#"Ранг по GMV"),
+					РазмерДециля = Number.RoundUp(ЧислоПродавцов / 10),
+					СписокGMV = List.Buffer(#"Ранг по GMV"[#"GMV продавца (период)"]),
+					НакопленныйGMV = List.Generate(() => [i = 0, s = СписокGMV{0}], each [i] < ЧислоПродавцов, each [i = [i] + 1, s = [s] + СписокGMV{[i] + 1}], each [s]),
+					#"Добавили накопленный GMV" = Table.FromColumns(Table.ToColumns(#"Ранг по GMV") & {НакопленныйGMV}, Table.ColumnNames(#"Ранг по GMV") & {"Накопленный GMV"}),
+					#"Накопленная доля GMV" = Table.AddColumn(#"Добавили накопленный GMV", "Накопленная доля GMV", each [Накопленный GMV] / ИтогоGMV, type number),
+					#"ABC-группа (A до 80%, B до 95%)" = Table.AddColumn(#"Накопленная доля GMV", "ABC продавца", each let ДоЭтого = ([Накопленный GMV] - [#"GMV продавца (период)"]) / ИтогоGMV in if ДоЭтого < 0.8 then "A" else if ДоЭтого < 0.95 then "B" else "C", type text),
+					#"Дециль продавца" = Table.AddColumn(#"ABC-группа (A до 80%, B до 95%)", "Дециль продавца", each Number.RoundUp([Ранг по GMV] / РазмерДециля), Int64.Type),
+					#"Подпись дециля" = Table.AddColumn(#"Дециль продавца", "Группа продавцов (дециль)", each if [Дециль продавца] = 1 then "Топ-10%" else Text.From(([Дециль продавца] - 1) * 10) & "–" & Text.From([Дециль продавца] * 10) & "%", type text),
+					#"Короткое имя продавца" = Table.AddColumn(#"Подпись дециля", "Продавец", each "Продавец " & Text.Start([seller_id], 8), type text),
+					#"Город с заглавной буквы" = Table.TransformColumns(#"Короткое имя продавца", {{"seller_city", Text.Proper, type text}}),
+					#"Оставили нужные столбцы" = Table.SelectColumns(#"Город с заглавной буквы", {"seller_id", "Продавец", "seller_city", "seller_state", "GMV продавца (период)", "Ранг по GMV", "Накопленная доля GMV", "ABC продавца", "Дециль продавца", "Группа продавцов (дециль)"}),
+					#"Понятные названия" = Table.RenameColumns(#"Оставили нужные столбцы", {{"seller_city", "Город продавца"}, {"seller_state", "Штат продавца"}}),
+					#"Типы столбцов" = Table.TransformColumnTypes(#"Понятные названия", {{"seller_id", type text}, {"Продавец", type text}, {"Город продавца", type text}, {"Штат продавца", type text}, {"GMV продавца (период)", type number}, {"Ранг по GMV", Int64.Type}, {"Накопленная доля GMV", type number}, {"ABC продавца", type text}, {"Дециль продавца", Int64.Type}, {"Группа продавцов (дециль)", type text}})
+				in
+					#"Типы столбцов"
+
+	annotation PBI_ResultType = Table
+

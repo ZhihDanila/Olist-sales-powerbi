@@ -1,0 +1,24 @@
+relationship rel_Items_Date
+	fromColumn: FactOrderItems.'Дата заказа'
+	toColumn: DimDate.Дата
+
+relationship rel_Orders_Date
+	fromColumn: FactOrders.'Дата заказа'
+	toColumn: DimDate.Дата
+
+relationship rel_Items_Customer
+	fromColumn: FactOrderItems.customer_id
+	toColumn: DimCustomer.customer_id
+
+relationship rel_Orders_Customer
+	fromColumn: FactOrders.customer_id
+	toColumn: DimCustomer.customer_id
+
+relationship rel_Items_Product
+	fromColumn: FactOrderItems.product_id
+	toColumn: DimProduct.product_id
+
+relationship rel_Items_Seller
+	fromColumn: FactOrderItems.seller_id
+	toColumn: DimSeller.seller_id
+
